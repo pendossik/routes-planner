@@ -1,0 +1,20 @@
+body {
+    font-family: "Golos Text", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #ffffff;
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+input,
+button,
+textarea,
+select {
+    font-family: inherit;
+}
+
+input:focus{
+    outline: none;
+}

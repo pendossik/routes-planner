@@ -1,0 +1,117 @@
+/* Sidebar.css */
+.sidebar-container {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px;
+  background-color: #ffffff;
+  border-right: 1px solid #eaeaea;
+  height: 100vh;
+  box-sizing: border-box;
+}
+
+/* Формы и инпуты */
+.time-picker-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: #636e72;
+  margin-bottom: 8px;
+}
+
+.time-picker-input {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #dfe6e9;
+  width: 100%;
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.2s;
+  box-sizing: border-box;
+}
+
+.time-picker-input:focus {
+  border-color: #74b9ff;
+}
+
+/* Кнопки */
+.buttons-group {
+  display: flex;
+  gap: 10px;
+}
+
+.btn-primary {
+  flex: 1;
+  padding: 12px;
+  background-color: #2d3436;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: #000000;
+}
+
+.btn-primary:disabled {
+  background-color: #b2bec3;
+  cursor: not-allowed;
+}
+
+.btn-icon {
+  padding: 0 16px;
+  background-color: #fff;
+  border: 1px solid #dfe6e9;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 18px;
+  transition: all 0.2s;
+}
+
+.btn-icon:hover:not(:disabled) {
+  border-color: #fdcb6e;
+  background-color: #fff9ed;
+}
+
+/* Карточки маршрутов */
+.routes-wrapper {
+  flex: 1;
+  overflow-y: auto;
+  padding-right: 8px;
+}
+
+.section-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #2d3436;
+  margin: 0 0 12px 0;
+}
+
+.route-card {
+  padding: 16px;
+  background-color: #fff;
+  border: 1px solid #eaeaea;
+  border-radius: 12px;
+  margin-bottom: 12px;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+
+.route-card:hover {
+  box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+  transform: translateY(-1px);
+}
+
+.route-stat {
+  font-size: 14px;
+  color: #636e72;
+  margin: 4px 0;
+}
+.route-stat strong {
+  color: #2d3436;
+  font-weight: 600;
+}
+
