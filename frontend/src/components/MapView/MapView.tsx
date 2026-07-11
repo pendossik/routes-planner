@@ -4,10 +4,9 @@ import type { ParsedRoute } from '../../types/routes';
 import './MapView.css';
 
 type MapViewProps = {
-  routes: ParsedRoute[];
+  activeRoute: ParsedRoute | null;
 }
-
-export const MapView = ({ routes }: MapViewProps) => {
+export const MapView = ({ activeRoute }: MapViewProps) => {
   const mapContainer = useRef<HTMLDivElement>(null);
 
   const mapRef = useRef<any>(null);
@@ -24,7 +23,7 @@ export const MapView = ({ routes }: MapViewProps) => {
       mapRef.current = new mapglAPI.Map(mapContainer.current, {
         center: [92.8932, 56.0153],
         zoom: 13,
-        key: 'b5b0f314-5b47-44f5-9a0a-4dc26e24bae8',
+        key: import.meta.env.VITE_MAPGL_KEY,
       });
     });
 
@@ -37,27 +36,29 @@ export const MapView = ({ routes }: MapViewProps) => {
   }, []);
 
   useEffect(() => {
-    if (!mapRef.current || !mapglRef.current || routes.length === 0) return;
+    if (!mapRef.current || !mapglRef.current || !activeRoute) {
+      polylinesRef.current.forEach(line => line.destroy());
+      polylinesRef.current = [];
+      return;
+    }
 
     polylinesRef.current.forEach(line => line.destroy());
     polylinesRef.current = [];
 
-    routes.forEach((route) => {
-      route.segments.forEach((segment) => {
-        if (!segment.coordinates || segment.coordinates.length === 0) return;
+    activeRoute.segments.forEach((segment) => {
+      if (!segment.coordinates || segment.coordinates.length === 0) return;
 
-        const polyline = new mapglRef.current.Polyline(mapRef.current, {
-          coordinates: segment.coordinates,
-          width: segment.type === 'walkway' ? 4 : 6,
-          color: segment.color,
-          zIndex: segment.type === 'walkway' ? 10 : 20
-        });
-
-        polylinesRef.current.push(polyline);
+      const polyline = new mapglRef.current.Polyline(mapRef.current, {
+        coordinates: segment.coordinates,
+        width: segment.type === 'walkway' ? 4 : 6,
+        color: segment.color,
+        zIndex: segment.type === 'walkway' ? 10 : 20
       });
+
+      polylinesRef.current.push(polyline);
     });
 
-  }, [routes]);
+  }, [activeRoute]);
 
   return <div className='map-container' ref={mapContainer} />;
 };

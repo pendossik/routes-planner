@@ -12,11 +12,11 @@ const parseWKT = (wkt: string): [number, number][] => {
 };
 
 const modifyTime = (timeStr: string, minutesOffset: number): string => {
-  const [h, m] = timeStr.split(':').map(Number);
-  const date = new Date();
-  date.setHours(h, m, 0, 0);
-  date.setMinutes(date.getMinutes() - minutesOffset);
-  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+    const [h, m] = timeStr.split(':').map(Number);
+    const date = new Date();
+    date.setHours(h, m, 0, 0);
+    date.setMinutes(date.getMinutes() - minutesOffset);
+    return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
 };
 
 export const useRouteManager = () => {
@@ -26,6 +26,7 @@ export const useRouteManager = () => {
     const [startAddress, setStartAddress] = useState<string>("");
     const [finishAddress, setFinishAddress] = useState<string>("");
     const [targetTime, setTargetTime] = useState<string>("");
+    const [activeRouteId, setActiveRouteId] = useState<number | string | null>(null);
 
     const [favorites, setFavorites] = useState<FavoriteRoute[]>(() => {
         const saved = localStorage.getItem('favoriteRoutes');
@@ -96,47 +97,57 @@ export const useRouteManager = () => {
             if (Array.isArray(data) && data.length > 0) {
                 const parsedRoutes: ParsedRoute[] = data.map((route: GisRouteResponse, index: number) => {
                     let segments: RouteSegment[] = [];
-                    let currentArrivalTime: string | null = null;
-                    let currentWaitSeconds = 0;
-                    let currentMovingSeconds = 0;
-                    let departureTime: string | null = null;
 
-                    const firstTransportIndex = route.movements?.findIndex(movement => movement.type !== 'walkway');
-                    if (firstTransportIndex !== -1 && firstTransportIndex !== undefined && route.schedules?.[firstTransportIndex]) {
-                        currentArrivalTime = route.schedules[firstTransportIndex].precise_time;
-                        currentWaitSeconds = route.movements[firstTransportIndex].waiting_duration || 0;
-                        currentMovingSeconds = route.movements[firstTransportIndex].moving_duration || 0;
-                        departureTime = modifyTime(currentArrivalTime, Math.round((route.total_duration - currentMovingSeconds - currentWaitSeconds) / 60));
-                        console.log(route.total_duration, currentWaitSeconds, currentMovingSeconds, currentArrivalTime, route.total_walkway_distance)
-                    }
-
+                    let timeline: { type: 'walk' | 'wait' | 'transit', minutes: number, color: string, routeNames?: string }[] = [];
+                    let primaryColor = '#3498db';
                     if (route.movements) {
                         route.movements.forEach(movement => {
-                            const type = movement.type;
+                            const isWalkway = movement.type === 'walkway';
+                            const isPassage = movement.type === 'passage';
 
-                            let color = '#3498db';
-                            let isDashed = false;
+                            let color = '#7f8c8d';
+                            let isDashed = isWalkway;
+                            let segmentType = movement.type;
 
-                            if (type === 'walkway') {
-                                color = '#7f8c8d';
-                                isDashed = true;
-                            } else if (type === 'tram') {
-                                color = '#e74c3c';
-                            } else if (type === 'trolleybus') {
-                                color = '#2ecc71';
-                            } else if (type === 'subway') {
-                                color = '#9b59b6';
+                            if (isPassage && movement.routes && movement.routes.length > 0) {
+                                const routeInfo = movement.routes[0];
+                                color = routeInfo.color || '#3498db';
+                                segmentType = routeInfo.subtype || 'bus';
+                                if (segments.length === 0 || primaryColor === '#3498db') {
+                                    primaryColor = color;
+                                }
+                            }
+
+                            if (isWalkway) {
+                                const walkMins = Math.max(1, Math.round((movement.moving_duration || 0) / 60));
+                                timeline.push({ type: 'walk', minutes: walkMins, color: '#bdc3c7' });
+                            } else if (isPassage) {
+                                const waitMins = Math.round((movement.waiting_duration || 0) / 60);
+                                if (waitMins > 0) {
+                                    timeline.push({ type: 'wait', minutes: waitMins, color: '#f1c40f' });
+                                }
+                                const transitMins = Math.max(1, Math.round((movement.moving_duration || 0) / 60));
+
+                                const routeInfo = movement.routes?.[0];
+                                const color = routeInfo?.color || '#3498db';
+
+                                const routeNames = routeInfo?.names ? routeInfo.names.join('/') : '';
+
+                                timeline.push({
+                                    type: 'transit',
+                                    minutes: transitMins,
+                                    color: color,
+                                    routeNames: routeNames 
+                                });
                             }
 
                             const geometryArray = movement.alternatives?.[0]?.geometry;
-
                             if (Array.isArray(geometryArray)) {
                                 geometryArray.forEach(geo => {
                                     if (geo.selection) {
-                                        const coords = parseWKT(geo.selection);
                                         segments.push({
-                                            type,
-                                            coordinates: coords,
+                                            type: segmentType,
+                                            coordinates: parseWKT(geo.selection),
                                             color,
                                             isDashed
                                         });
@@ -146,18 +157,32 @@ export const useRouteManager = () => {
                         });
                     }
 
+                    const currentArrivalTime = route.schedules?.[0]?.precise_time || null;
+                    let departureTime: string | null = null;
+                    if (currentArrivalTime) {
+                        const firstWalk = route.movements?.find(m => m.type === 'walkway');
+                        const initialWalkMinutes = Math.round((firstWalk?.moving_duration || 0) / 60);
+                        departureTime = modifyTime(currentArrivalTime, initialWalkMinutes);
+                    }
+
+                    console.log(timeline)
+
                     return {
-                        id: route.id || index,
+                        id: route.id || index.toString(),
                         segments,
                         duration: Math.round(route.total_duration / 60),
-                        transfers: route.transfer_count + route.crossing_count,
+                        transfers: route.transfer_count || 0,
                         arrivalTime: currentArrivalTime,
-                        waitMinutes: currentWaitSeconds > 0 ? Math.round(currentWaitSeconds / 60) : 0,
-                        departureTime: departureTime
+                        departureTime: departureTime,
+                        primaryColor,
+                        timeline
                     };
                 });
 
                 setRoutes(parsedRoutes);
+                if (parsedRoutes.length > 0) {
+                    setActiveRouteId(parsedRoutes[0].id);
+                }
             } else {
                 console.log('Статус 204 или пустой массив: маршрут не может быть построен.');
                 setRoutes([]);
@@ -173,7 +198,7 @@ export const useRouteManager = () => {
         const newFavorite: FavoriteRoute = {
             id: Date.now().toString(),
             startCoords, finishCoords, startAddress, finishAddress,
-            title: `${prompt('Назовите точку начала', startAddress) ?? startAddress} -> ${prompt('Назовите точку финиша', finishAddress) ?? finishAddress}`,
+            title: `${prompt('Назовите точку начала', startAddress) ?? startAddress} - ${prompt('Назовите точку финиша', finishAddress) ?? finishAddress}`,
             savedRoutes: routes
         };
 
@@ -202,8 +227,8 @@ export const useRouteManager = () => {
     };
 
     return {
-        state: { startCoords, finishCoords, routes, startAddress, finishAddress, targetTime, favorites },
-        setters: { setStartCoords, setFinishCoords, setStartAddress, setFinishAddress, setTargetTime },
+        state: { startCoords, finishCoords, routes, startAddress, finishAddress, targetTime, favorites, activeRouteId },
+        setters: { setStartCoords, setFinishCoords, setStartAddress, setFinishAddress, setTargetTime, setActiveRouteId },
         actions: { handleCalculateRoute, handleSaveFavorite, handleRemoveFavorite, handleSelectFavorite }
     };
 };
