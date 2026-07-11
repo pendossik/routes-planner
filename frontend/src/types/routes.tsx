@@ -7,14 +7,22 @@ export type RouteSegment = {
   isDashed: boolean;
 }
 
+export type RouteTimelineBlock = {
+  type: 'walk' | 'wait' | 'transit';
+  minutes: number;
+  color: string;
+  routeNames?: string;
+};
+
 export type ParsedRoute = {
   id: string | number;
   segments: RouteSegment[];
   duration: number;
   transfers: number;
   arrivalTime: string | null;
-  waitMinutes: number;
   departureTime: string | null;
+  primaryColor: string;
+  timeline: RouteTimelineBlock[];
 }
 
 export type FavoriteRoute = {
@@ -35,7 +43,13 @@ type MovementInfo = {
   type: string;
   moving_duration?: number;
   waiting_duration?: number;
-  alternatives: {
+  routes?: {
+    color?: string;
+    subtype?: string;
+    names?: string[];
+  }[];
+
+  alternatives?: {
     geometry: {
       selection: string;
     }[];

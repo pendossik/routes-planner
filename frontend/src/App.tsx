@@ -15,11 +15,12 @@ const App = () => {
 
   const isFormIncomplete = !state.startCoords || !state.finishCoords;
   const canSaveFav = !isFormIncomplete && state.favorites.length < 5;
+  const activeRouteObj = state.routes.find(r => r.id === state.activeRouteId) || null;
 
   return (
     <div className='main-container'>
       <div className='sidebar-container'>
-        
+
         <AddressSearch
           onStartSelect={(coords, name) => { setters.setStartCoords(coords); setters.setStartAddress(name); }}
           onFinishSelect={(coords, name) => { setters.setFinishCoords(coords); setters.setFinishAddress(name); }}
@@ -27,30 +28,34 @@ const App = () => {
           finishValue={state.finishAddress}
         />
 
-        <TimePicker 
-          value={state.targetTime} 
-          onChange={setters.setTargetTime} 
+        <TimePicker
+          value={state.targetTime}
+          onChange={setters.setTargetTime}
         />
 
-        <ActionButtons 
+        <ActionButtons
           onCalculate={() => actions.handleCalculateRoute(state.startCoords, state.finishCoords)}
           onSaveFav={actions.handleSaveFavorite}
           isDisabled={isFormIncomplete}
           isFavDisabled={!canSaveFav}
         />
 
-        <FavoritesList 
-          favorites={state.favorites} 
-          onSelect={actions.handleSelectFavorite} 
-          onRemove={actions.handleRemoveFavorite} 
+        <FavoritesList
+          favorites={state.favorites}
+          onSelect={actions.handleSelectFavorite}
+          onRemove={actions.handleRemoveFavorite}
         />
 
-        <RouteList routes={state.routes} />
+        <RouteList
+          routes={state.routes}
+          activeRouteId={state.activeRouteId}
+          onSelect={setters.setActiveRouteId}
+        />
 
       </div>
 
       <div style={{ flex: 1, position: 'relative' }}>
-        <MapView routes={state.routes} />
+        <MapView activeRoute={activeRouteObj} />
       </div>
     </div>
   );

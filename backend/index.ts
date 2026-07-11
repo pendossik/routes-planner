@@ -8,7 +8,6 @@ const PORT = 3001;
 app.use(cors());
 app.use(express.json());
 
-// Пока ключ лежит тут, позже спрячем его в .env
 const API_KEY = process.env.API_KEY;
 
 app.post('/api/route', async (req: Request, res: Response) => {
@@ -42,5 +41,5 @@ app.post('/api/route', async (req: Request, res: Response) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`TS-бэкенд запущен на http://localhost:${PORT}`);
+  console.log(`http://localhost:${PORT}`);
 });

@@ -8,6 +8,7 @@
   border-right: 1px solid #eaeaea;
   height: 100vh;
   box-sizing: border-box;
+  max-width: 350px;
 }
 
 /* Формы и инпуты */
@@ -97,13 +98,8 @@
   border: 1px solid #eaeaea;
   border-radius: 12px;
   margin-bottom: 12px;
-  transition: transform 0.1s, box-shadow 0.1s;
 }
 
-.route-card:hover {
-  box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-  transform: translateY(-1px);
-}
 
 .route-stat {
   font-size: 14px;
